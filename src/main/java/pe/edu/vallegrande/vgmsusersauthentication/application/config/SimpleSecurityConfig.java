@@ -15,15 +15,15 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
 @Profile("simple")
 public class SimpleSecurityConfig {
 
-     @Bean
-     public SecurityWebFilterChain simpleSecurityFilterChain(ServerHttpSecurity http) {
-          return http
-                    .csrf(csrf -> csrf.disable())
-                    .httpBasic(httpBasic -> httpBasic.disable())
-                    .formLogin(formLogin -> formLogin.disable())
-                    .authorizeExchange(exchanges -> exchanges
-                              .pathMatchers("/**")
-                              .permitAll())
-                    .build();
-     }
+    @Bean
+    public SecurityWebFilterChain simpleSecurityFilterChain(ServerHttpSecurity http) {
+        return http
+                .csrf(csrf -> csrf.disable())
+                .httpBasic(httpBasic -> httpBasic.disable())
+                .formLogin(formLogin -> formLogin.disable())
+                .authorizeExchange(exchanges -> exchanges
+                        .pathMatchers("/**")
+                        .permitAll())
+                .build();
+    }
 }
