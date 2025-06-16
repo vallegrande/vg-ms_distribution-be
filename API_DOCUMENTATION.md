@@ -845,9 +845,95 @@ curl -X GET http://localhost:8080/api/v1/users/exists/document/12345678 \
 
 ---
 
+### 25. Obtener Mi Perfil
+
+**Descripción**: Obtener la información del perfil del usuario autenticado.
+
+**Método**: `GET`
+**URL**: `/api/v1/users/my-profile`
+
+#### Solicitud
+
+```bash
+curl -X GET http://localhost:8080/api/v1/users/my-profile \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+#### Respuesta de Éxito (200)
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "60b5f0c8e1b2c3d4e5f6g7h8",
+    "organizationId": "ORG001",
+    "userCode": "USR-ORG001-001",
+    "documentType": "DNI",
+    "documentNumber": "12345678",
+    "firstName": "Juan",
+    "lastName": "Pérez",
+    "fullName": "Juan Pérez",
+    "contact": {
+      "email": "juan.perez@example.com",
+      "phone": "+51987654321"
+    },
+    "address": {
+      "streetAddress": "Av. Principal 123",
+      "streetId": "ST001",
+      "zoneId": "ZN001"
+    },
+    "status": "ACTIVE",
+    "roles": ["USER"],
+    "createdAt": "2025-06-16T10:30:00Z",
+    "updatedAt": "2025-06-16T10:30:00Z"
+  }
+}
+```
+
+---
+
+### 26. Obtener Mi Perfil con Water Boxes
+
+**Descripción**: Obtener la información del perfil del usuario autenticado incluyendo sus water boxes.
+
+**Método**: `GET`
+**URL**: `/api/v1/users/my-profile/with-waterboxes`
+
+#### Solicitud
+
+```bash
+curl -X GET http://localhost:8080/api/v1/users/my-profile/with-waterboxes \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+#### Respuesta de Éxito (200)
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "60b5f0c8e1b2c3d4e5f6g7h8",
+    "firstName": "Juan",
+    "lastName": "Pérez",
+    "email": "juan.perez@example.com",
+    "waterBoxes": [
+      {
+        "id": "wb001",
+        "serialNumber": "WB-001-2025",
+        "status": "ACTIVE",
+        "installationDate": "2025-01-15T08:00:00Z"
+      }
+    ],
+    "totalWaterBoxes": 1
+  }
+}
+```
+
+---
+
 ## 🏥 Endpoint de Estado del Servicio
 
-### 25. Verificar Estado del Servicio
+### 27. Verificar Estado del Servicio
 
 **Descripción**: Verificar que el microservicio esté funcionando correctamente.
 
@@ -1879,7 +1965,6 @@ Verificar si existe documento
 - `ASSIGNED`: Asignado
 - `PENDING`: Pendiente
 - `CANCELLED`: Cancelado
-
 
 ## Swagger UI
 

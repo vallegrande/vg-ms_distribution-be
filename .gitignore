@@ -34,3 +34,8 @@ build/
 .logs/
 *.logs/
 logs/
+test-jwt-security.ps1
+test-security.ps1
+test-security.sh
+deploy.sh
+deploy.ps1

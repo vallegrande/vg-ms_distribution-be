@@ -84,6 +84,12 @@ public class JwtConfig {
           return extractClaims(token).get("username", String.class);
      }
 
+     @SuppressWarnings("unchecked")
+     public List<String> extractRoles(String token) {
+          Claims claims = extractClaims(token);
+          return claims.get("roles", List.class);
+     }
+
      public boolean isTokenValid(String token) {
           try {
                Claims claims = extractClaims(token);

@@ -3,6 +3,8 @@
 # =============================================================================
 
 spring:
+     profiles:
+          active: ${SPRING_PROFILES_ACTIVE:dev}
      application:
           name: ${NOMBRE_MICROSERVICIO:vg-ms-users-authentication}
 
@@ -16,12 +18,9 @@ spring:
           resources:
                cache:
                     period: 0
-     # webflux:
-     # base-path: /api/v1
+          # webflux:
+          # base-path: /api/v1
 
-     # Configuración de Profiles
-     profiles:
-          active: ${SPRING_PROFILES_ACTIVE:dev}
 
 # =============================================================================
 # CONFIGURACIÓN DEL SERVIDOR
