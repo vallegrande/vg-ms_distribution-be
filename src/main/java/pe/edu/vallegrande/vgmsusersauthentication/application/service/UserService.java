@@ -4,6 +4,7 @@ import pe.edu.vallegrande.vgmsusersauthentication.domain.enums.RolesUsers;
 import pe.edu.vallegrande.vgmsusersauthentication.domain.enums.StatusUsers;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserCreateRequest;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserUpdateRequest;
+import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserCompleteUpdateRequest;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.response.UserResponse;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.response.UserWithWaterBoxesResponse;
 import reactor.core.publisher.Flux;
@@ -15,7 +16,7 @@ public interface UserService {
 
      Mono<UserResponse> updateUserPartially(String userId, UserUpdateRequest request);
 
-     Mono<UserResponse> updateUserCompletely(String userId, UserCreateRequest request);
+     Mono<UserResponse> updateUserCompletely(String userId, UserCompleteUpdateRequest request);
 
      Mono<Void> deleteUserLogically(String userId);
 

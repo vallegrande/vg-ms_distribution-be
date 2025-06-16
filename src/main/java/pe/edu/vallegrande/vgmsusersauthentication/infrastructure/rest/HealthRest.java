@@ -19,7 +19,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/health")
 @Tag(name = "Health Check", description = "Endpoints para verificar el estado de la aplicación")
-public class HealthController {
+public class HealthRest {
 
      @GetMapping
      @Operation(summary = "Verificar estado de la aplicación", description = "Retorna el estado actual de la aplicación y información básica")

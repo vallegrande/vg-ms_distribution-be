@@ -11,6 +11,7 @@ import pe.edu.vallegrande.vgmsusersauthentication.domain.enums.StatusUsers;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.ResponseDto;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserCreateRequest;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserUpdateRequest;
+import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserCompleteUpdateRequest;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.response.UserResponse;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.response.UserWithWaterBoxesResponse;
 import reactor.core.publisher.Flux;
@@ -24,7 +25,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
-public class UserController {
+public class UserRest {
 
      private final UserService userService;
 
@@ -148,7 +149,7 @@ public class UserController {
      @PutMapping("/{userId}")
      public Mono<ResponseEntity<ResponseDto<UserResponse>>> updateUserCompletely(
                @PathVariable String userId,
-               @Valid @RequestBody UserCreateRequest request) {
+               @Valid @RequestBody UserCompleteUpdateRequest request) {
           log.info("Updating user completely with ID: {}", userId);
 
           return userService.updateUserCompletely(userId, request)

@@ -10,6 +10,7 @@ import pe.edu.vallegrande.vgmsusersauthentication.domain.enums.StatusUsers;
 import pe.edu.vallegrande.vgmsusersauthentication.domain.model.*;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserCreateRequest;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserUpdateRequest;
+import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserCompleteUpdateRequest;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.response.UserResponse;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.response.UserWithWaterBoxesResponse;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.exception.CustomException;
@@ -63,24 +64,26 @@ public class UserServiceImpl implements UserService {
                          updateUserFromPartialRequest(user, request);
                          user.setUpdatedAt(LocalDateTime.now());
                          return userRepository.save(user);
-                    })
-                    .flatMap(this::mapToUserResponse)
+                    }).flatMap(this::mapToUserResponse)
                     .doOnSuccess(response -> log.info("User updated successfully with ID: {}", response.getId()))
                     .doOnError(error -> log.error("Error updating user: {}", error.getMessage()));
      }
 
      @Override
-     public Mono<UserResponse> updateUserCompletely(String userId, UserCreateRequest request) {
+     public Mono<UserResponse> updateUserCompletely(String userId, UserCompleteUpdateRequest request) {
           log.info("Updating user completely with ID: {}", userId);
 
           return userRepository.findById(userId)
                     .switchIfEmpty(Mono.error(new CustomException("Usuario no encontrado", "USER_NOT_FOUND", 404)))
                     .flatMap(existingUser -> {
-                         User updatedUser = buildUserFromRequest(request, existingUser.getUserCode());
+                         User updatedUser = buildUserFromCompleteUpdateRequest(request, existingUser.getUserCode());
                          updatedUser.setId(existingUser.getId());
                          updatedUser.setCreatedAt(existingUser.getCreatedAt());
                          updatedUser.setUpdatedAt(LocalDateTime.now());
-                         return userRepository.save(updatedUser);
+
+                         return userRepository.save(updatedUser)
+                                   .flatMap(savedUser -> updateUserRoles(userId, request.getRoles())
+                                             .thenReturn(savedUser));
                     })
                     .flatMap(this::mapToUserResponse)
                     .doOnSuccess(response -> log.info("User updated completely with ID: {}", response.getId()))
@@ -501,7 +504,47 @@ public class UserServiceImpl implements UserService {
 
                waterBoxes.add(waterBox);
           }
-
           return waterBoxes;
+     }
+
+     private User buildUserFromCompleteUpdateRequest(UserCompleteUpdateRequest request, String userCode) {
+          User user = new User();
+          user.setUserCode(userCode);
+          user.setOrganizationId(request.getOrganizationId());
+
+          PersonalInfo personalInfo = new PersonalInfo();
+          personalInfo.setDocumentType(request.getDocumentType());
+          personalInfo.setDocumentNumber(request.getDocumentNumber());
+          personalInfo.setFirstName(request.getFirstName());
+          personalInfo.setLastName(request.getLastName());
+          personalInfo.setFullName(request.getFirstName() + " " + request.getLastName());
+          user.setPersonalInfo(personalInfo);
+
+          Contact contact = new Contact();
+          contact.setEmail(request.getEmail());
+          contact.setPhone(request.getPhone());
+          AddressUsers address = new AddressUsers();
+          address.setStreetAddress(request.getStreetAddress());
+          address.setStreetId(request.getStreetId());
+          address.setZoneId(request.getZoneId());
+          contact.setAddress(address);
+
+          user.setContact(contact);
+          user.setWaterBoxes(new ArrayList<>());
+          user.setStatus(StatusUsers.ACTIVE);
+          user.setRegistrationDate(LocalDateTime.now());
+          user.setCreatedAt(LocalDateTime.now());
+          user.setUpdatedAt(LocalDateTime.now());
+
+          return user;
+     }
+
+     private Mono<Void> updateUserRoles(String userId, List<RolesUsers> roles) {
+          return authRepository.findByUserId(userId)
+                    .flatMap(authCredential -> {
+                         authCredential.setRoles(roles);
+                         return authRepository.save(authCredential);
+                    })
+                    .then();
      }
 }
