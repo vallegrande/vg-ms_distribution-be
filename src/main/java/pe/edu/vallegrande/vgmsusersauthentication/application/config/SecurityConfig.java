@@ -14,49 +14,50 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-     @Bean
-     @Profile("prod")
-     public SecurityWebFilterChain prodSecurityFilterChain(ServerHttpSecurity http) {
-          return http
-                    .cors(cors -> cors.disable())
-                    .csrf(csrf -> csrf.disable())
-                    .httpBasic(httpBasic -> httpBasic.disable())
-                    .formLogin(formLogin -> formLogin.disable())
-                    .authorizeExchange(exchanges -> exchanges
-                              .pathMatchers(
-                                        "/",
-                                        "/swagger-ui.html",
-                                        "/swagger-ui/**",
-                                        "/webjars/**",
-                                        "/v3/api-docs/**",
-                                        "/api-docs/**",
-                                        "/actuator/**",
-                                        "/api/v1/health",
-                                        "/api/v1/auth/login",
-                                        "/api/v1/auth/reset-password",
-                                        "/api/v1/auth/validate",
-                                        "/api/v1/auth/refresh",
-                                        "/api/v1/auth/generate-user-code")
-                              .permitAll()
-                              .pathMatchers("/api/v1/users/**")
-                              .authenticated()
-                              .anyExchange().authenticated())
-                    .addFilterBefore(jwtAuthenticationFilter, SecurityWebFiltersOrder.AUTHENTICATION)
-                    .build();
-     }
+    @Bean
+    @Profile("prod")
+    public SecurityWebFilterChain prodSecurityFilterChain(ServerHttpSecurity http) {
+        return http
+                .cors(cors -> cors.disable())
+                .csrf(csrf -> csrf.disable())
+                .httpBasic(httpBasic -> httpBasic.disable())
+                .formLogin(formLogin -> formLogin.disable())
+                .authorizeExchange(exchanges -> exchanges
+                        .pathMatchers(
+                                "/",
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/webjars/**",
+                                "/v3/api-docs/**",
+                                "/api-docs/**",
+                                "/actuator/**",
+                                "/api/v1/health",
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/reset-password",
+                                "/api/v1/auth/validate",
+                                "/api/v1/auth/refresh",
+                                "/api/v1/auth/generate-user-code",
+                                "/api/v1/users/change-password")
+                        .permitAll()
+                        .pathMatchers("/api/v1/users/**")
+                        .authenticated()
+                        .anyExchange().authenticated())
+                .addFilterBefore(jwtAuthenticationFilter, SecurityWebFiltersOrder.AUTHENTICATION)
+                .build();
+    }
 
-     @Bean
-     @Profile("!prod")
-     public SecurityWebFilterChain devSecurityFilterChain(ServerHttpSecurity http) {
-          return http
-                    .cors(cors -> cors.disable())
-                    .csrf(csrf -> csrf.disable())
-                    .httpBasic(httpBasic -> httpBasic.disable())
-                    .formLogin(formLogin -> formLogin.disable())
-                    .authorizeExchange(exchanges -> exchanges
-                              .anyExchange().permitAll())
-                    .build();
-     }
+    @Bean
+    @Profile("!prod")
+    public SecurityWebFilterChain devSecurityFilterChain(ServerHttpSecurity http) {
+        return http
+                .cors(cors -> cors.disable())
+                .csrf(csrf -> csrf.disable())
+                .httpBasic(httpBasic -> httpBasic.disable())
+                .formLogin(formLogin -> formLogin.disable())
+                .authorizeExchange(exchanges -> exchanges
+                        .anyExchange().permitAll())
+                .build();
+    }
 }
