@@ -2,7 +2,7 @@
 
 ## 📋 Índice de Endpoints
 
-### 🔐 Autenticación (AuthController)
+### 🔐 Autenticación (AuthRest)
 
 1. [Iniciar Sesión](#1-iniciar-sesión)
 2. [Cerrar Sesión](#2-cerrar-sesión)
@@ -13,7 +13,7 @@
 7. [Restablecer Contraseña](#7-restablecer-contraseña)
 8. [Generar Código de Usuario](#8-generar-código-de-usuario)
 
-### 👥 Gestión de Usuarios (UserController)
+### 👥 Gestión de Usuarios (UserRest)
 
 9. [Crear Usuario](#9-crear-usuario)
 10. [Obtener Todos los Usuarios](#10-obtener-todos-los-usuarios)
