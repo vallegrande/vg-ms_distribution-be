@@ -1,0 +1,124 @@
+# =============================================================================
+# DOCKER COMPOSE - MICROSERVICIO DE USUARIOS Y AUTENTICACIÓN
+# =============================================================================
+# Configuración para desarrollo y testing local
+# =============================================================================
+
+version: "3.8"
+
+services:
+     # =============================================================================
+     # MICROSERVICIO DE USUARIOS Y AUTENTICACIÓN
+     # =============================================================================
+     vg-ms-users-authentication:
+          build:
+               context: .
+               dockerfile: Dockerfile
+               target: runtime
+          image: vallegrande/vg-ms-users-authentication:latest
+          container_name: vg-ms-users-auth
+          restart: unless-stopped
+          ports:
+               - "8080:8080"
+          environment:
+               # CONFIGURACIÓN BÁSICA
+               - SPRING_PROFILES_ACTIVE=dev
+               - NOMBRE_MICROSERVICIO=vg-ms-users-authentication
+               - SERVER_PORT=8080
+
+               # BASE DE DATOS MONGODB
+               - MONGO_USERNAME=${MONGO_USERNAME:-sistemajass}
+               - MONGO_PASSWORD=${MONGO_PASSWORD:-ZC7O1Ok40SwkfEje}
+               - MONGO_DATABASE=${MONGO_DATABASE:-JASS_DIGITAL}
+
+               # JWT CONFIGURATION
+               - JWT_SECRET=${JWT_SECRET:-dev-secret-key-for-local-development-only}
+               - JWT_EXPIRATION=${JWT_EXPIRATION:-86400000}
+               - JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXPIRATION:-604800000}
+               - JWT_ISSUER=${JWT_ISSUER:-JASS-Digital-System}
+
+               # MICROSERVICIOS EXTERNOS
+               - MS_ORGANIZACIONES_URL=${MS_ORGANIZACIONES_URL:-http://host.docker.internal:8081}
+               - MS_INFRAESTRUCTURA_URL=${MS_INFRAESTRUCTURA_URL:-http://host.docker.internal:8082}
+
+               # INFORMACIÓN DE LA APLICACIÓN
+               - APP_NAME=Microservicio de Usuarios y Autenticación
+               - APP_DESCRIPTION=Microservicio para gestión de Usuarios y Autenticación del Sistema JASS Digital
+               - APP_VERSION=2.0.0
+               - APP_CONTACT_NAME=Valle Grande
+
+               # JAVA OPTIONS
+               - JAVA_OPTS=-Xmx512m -Xms256m
+          volumes:
+               - ./logs:/app/logs
+          networks:
+               - jass-network
+          healthcheck:
+               test:
+                    [
+                         "CMD",
+                         "curl",
+                         "-f",
+                         "http://localhost:8080/actuator/health",
+                    ]
+               interval: 30s
+               timeout: 10s
+               retries: 3
+               start_period: 60s
+          depends_on:
+               - mongodb
+
+     # =============================================================================
+     # MONGODB LOCAL (OPCIONAL - Para desarrollo)
+     # =============================================================================
+     mongodb:
+          image: mongo:7.0
+          container_name: jass-mongodb
+          restart: unless-stopped
+          ports:
+               - "27017:27017"
+          environment:
+               - MONGO_INITDB_ROOT_USERNAME=${MONGO_ROOT_USERNAME:-admin}
+               - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD:-admin123}
+               - MONGO_INITDB_DATABASE=${MONGO_DATABASE:-JASS_DIGITAL}
+          volumes:
+               - mongodb_data:/data/db
+               - ./init-scripts:/docker-entrypoint-initdb.d
+          networks:
+               - jass-network
+
+     # =============================================================================
+     # MONGO EXPRESS (OPCIONAL - Para administración)
+     # =============================================================================
+     mongo-express:
+          image: mongo-express:1.0.0
+          container_name: jass-mongo-express
+          restart: unless-stopped
+          ports:
+               - "8081:8081"
+          environment:
+               - ME_CONFIG_MONGODB_ADMINUSERNAME=${MONGO_ROOT_USERNAME:-admin}
+               - ME_CONFIG_MONGODB_ADMINPASSWORD=${MONGO_ROOT_PASSWORD:-admin123}
+               - ME_CONFIG_MONGODB_SERVER=mongodb
+               - ME_CONFIG_BASICAUTH_USERNAME=${MONGO_EXPRESS_USER:-admin}
+               - ME_CONFIG_BASICAUTH_PASSWORD=${MONGO_EXPRESS_PASS:-admin123}
+          networks:
+               - jass-network
+          depends_on:
+               - mongodb
+
+# =============================================================================
+# NETWORKS
+# =============================================================================
+networks:
+     jass-network:
+          driver: bridge
+          name: jass-digital-network
+
+# =============================================================================
+# VOLUMES
+# =============================================================================
+volumes:
+     mongodb_data:
+          driver: local
+          name: jass-mongodb-data

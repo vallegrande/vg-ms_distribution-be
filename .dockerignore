@@ -1,0 +1,82 @@
+# =============================================================================
+# .dockerignore - MICROSERVICIO DE USUARIOS Y AUTENTICACIÓN
+# =============================================================================
+# Excluir archivos innecesarios para optimizar imagen Docker
+# =============================================================================
+
+# Directorios de build y target
+target/
+!target/*.jar
+build/
+out/
+
+# Dependencias de Maven local
+.m2/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+*.log.*
+
+# Archivos temporales
+*.tmp
+*.temp
+
+# Git
+.git/
+.gitignore
+
+# Docker
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# Documentación
+README.md
+*.md
+docs/
+
+# Archivos de configuración local
+.env
+.env.local
+.env.development
+.env.test
+.env.production
+
+# Node modules si existen
+node_modules/
+npm-debug.log*
+
+# Coverage reports
+coverage/
+*.lcov
+
+# Variables de entorno locales
+VARIABLES_ENTORNO.txt
+
+# Archivos de backup
+*.bak
+*.backup
+
+# Archivos de certificados locales
+*.pem
+*.key
+*.crt
+
+# Cache de Spring Boot
+.spring-boot-devtools-cache
+
+# Archivos de configuración de desarrollo
+application-dev.yml
+application-local.yml

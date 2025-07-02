@@ -48,7 +48,7 @@ public class OpenApiConfig {
                                         .url("http://localhost:8080")
                                         .description("Servidor de Desarrollo"),
                               new Server()
-                                        .url("https://api.jassdigital.com")
+                                        .url("https://vg-ms-users-authentication-production.up.railway.app")
                                         .description("Servidor de Producción")));
      }
 }

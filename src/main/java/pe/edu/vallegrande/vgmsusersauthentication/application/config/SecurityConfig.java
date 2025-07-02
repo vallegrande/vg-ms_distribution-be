@@ -20,113 +20,93 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+        private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    /**
-     * Configuración de seguridad para producción
-     */
-    @Bean
-    @Profile("prod")
-    public SecurityWebFilterChain prodSecurityFilterChain(ServerHttpSecurity http) {
-        return http
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .csrf(csrf -> csrf.disable())
-                .authorizeExchange(exchanges -> exchanges
-                        .pathMatchers(
-                                "/",
-                                "/favicon.ico",
-                                "/swagger-ui.html",
-                                "/swagger-ui/**",
-                                "/webjars/**",
-                                "/v3/api-docs/**",
-                                "/api-docs/**",
-                                "/actuator/**",
-                                "/api/v1/health",
-                                "/api/v1/auth/login",
-                                "/api/v1/auth/reset-password",
-                                "/api/v1/auth/validate",
-                                "/api/v1/auth/refresh",
-                                "/api/v1/auth/generate-user-code",
-                                "/api/v1/users/change-password")
-                        .permitAll()
-                        .pathMatchers("/api/v1/users/**")
-                        .authenticated()
-                        .anyExchange().authenticated())
-                .addFilterBefore(jwtAuthenticationFilter, SecurityWebFiltersOrder.AUTHENTICATION)
-                .build();
-    }
+        /**
+         * Configuración de seguridad para producción
+         */
+        @Bean
+        @Profile("prod")
+        public SecurityWebFilterChain prodSecurityFilterChain(ServerHttpSecurity http) {
+                return http
+                                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                                .csrf(csrf -> csrf.disable())
+                                .authorizeExchange(exchanges -> exchanges
+                                                .pathMatchers(
+                                                                "/",
+                                                                "/favicon.ico",
+                                                                "/swagger-ui.html",
+                                                                "/swagger-ui/**",
+                                                                "/webjars/**",
+                                                                "/v3/api-docs/**",
+                                                                "/api-docs/**",
+                                                                "/actuator/**",
+                                                                "/api/v1/health",
+                                                                "/api/v1/auth/login",
+                                                                "/api/v1/auth/reset-password",
+                                                                "/api/v1/auth/validate",
+                                                                "/api/v1/auth/refresh",
+                                                                "/api/v1/auth/generate-user-code",
+                                                                "/api/v1/users/change-password")
+                                                .permitAll()
+                                                .pathMatchers("/api/v1/users/**")
+                                                .authenticated()
+                                                .anyExchange().authenticated())
+                                .addFilterBefore(jwtAuthenticationFilter, SecurityWebFiltersOrder.AUTHENTICATION)
+                                .build();
+        }
 
-    /**
-     * Configuración de seguridad para desarrollo (más permisiva pero con CORS)
-     */
-    @Bean
-    @Profile({"dev", "test", "local"})
-    public SecurityWebFilterChain devSecurityFilterChain(ServerHttpSecurity http) {
-        return http
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .csrf(csrf -> csrf.disable())
-                .httpBasic(httpBasic -> httpBasic.disable())
-                .formLogin(formLogin -> formLogin.disable())
-                .authorizeExchange(exchanges -> exchanges
-                        // En desarrollo, permitir todas las rutas
-                        .anyExchange().permitAll())
-                .build();
-    }
+        /**
+         * Configuración de seguridad para desarrollo (más permisiva pero con CORS)
+         */
+        @Bean
+        @Profile({ "dev", "test", "local" })
+        public SecurityWebFilterChain devSecurityFilterChain(ServerHttpSecurity http) {
+                return http
+                                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                                .csrf(csrf -> csrf.disable())
+                                .httpBasic(httpBasic -> httpBasic.disable())
+                                .formLogin(formLogin -> formLogin.disable())
+                                .authorizeExchange(exchanges -> exchanges
+                                                // En desarrollo, permitir todas las rutas
+                                                .anyExchange().permitAll())
+                                .build();
+        }
 
-    /**
-     * Configuración CORS para permitir peticiones desde el frontend
-     */
-    @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration configuration = new CorsConfiguration();
+        /**
+         * Configuración CORS para permitir peticiones desde el frontend
+         */
+        @Bean
+        public CorsConfigurationSource corsConfigurationSource() {
+                CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOriginPatterns(Arrays.asList(
-                "http://localhost:4200",
-                "http://localhost:3000",
-                "https://localhost:4200",
-                "https://localhost:3000",
-                "http://127.0.0.1:4200",
-                "https://*.jassdigital.com",
-                "https://*.vallegrande.edu.pe"
-        ));
+                // Permitir cualquier origen - Configuración abierta para acceso universal
+                configuration.setAllowedOriginPatterns(Arrays.asList("*"));
 
-        configuration.setAllowedMethods(Arrays.asList(
-                "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"
-        ));
+                // Permitir cualquier método HTTP
+                configuration.setAllowedMethods(Arrays.asList("*"));
 
-        configuration.setAllowedHeaders(Arrays.asList(
-                "Origin",
-                "Content-Type",
-                "Accept",
-                "Authorization",
-                "Access-Control-Request-Method",
-                "Access-Control-Request-Headers",
-                "X-Requested-With",
-                "Accept-Language",
-                "Accept-Encoding",
-                "X-Organization-Id",
-                "X-User-Id",
-                "X-Username",
-                "Cache-Control"
-        ));
+                // Permitir cualquier header
+                configuration.setAllowedHeaders(Arrays.asList("*"));
 
-        configuration.setExposedHeaders(Arrays.asList(
-                "Access-Control-Allow-Origin",
-                "Access-Control-Allow-Credentials",
-                "Authorization",
-                "Content-Disposition",
-                "X-Total-Count",
-                "X-Page-Number",
-                "X-Page-Size"
-        ));
+                configuration.setExposedHeaders(Arrays.asList(
+                                "Access-Control-Allow-Origin",
+                                "Access-Control-Allow-Credentials",
+                                "Authorization",
+                                "Content-Disposition",
+                                "X-Total-Count",
+                                "X-Page-Number",
+                                "X-Page-Size"));
 
-        configuration.setAllowCredentials(true);
+                // Para acceso completamente universal, se desactivan las credenciales
+                // Nota: allowCredentials=true + allowedOrigins="*" causa conflictos
+                configuration.setAllowCredentials(false);
 
-        configuration.setMaxAge(3600L);
+                configuration.setMaxAge(3600L);
 
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration);
+                UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+                source.registerCorsConfiguration("/**", configuration);
 
-        return source;
-    }
+                return source;
+        }
 }
