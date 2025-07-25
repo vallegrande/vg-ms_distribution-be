@@ -4,41 +4,34 @@
 
 spring:
      profiles:
-          active: ${SPRING_PROFILES_ACTIVE}
+          active: dev
+
      application:
-          name: ${NOMBRE_MICROSERVICIO}
+          name: vg-ms-users-authentication
 
      data:
           mongodb:
-               uri: mongodb+srv://${MONGO_USERNAME}:${MONGO_PASSWORD}@sistemajass.jn6cpoz.mongodb.net/${MONGO_DATABASE}?retryWrites=true&w=majority
-               database: ${MONGO_DATABASE}
+               uri: mongodb+srv://sistemajass:ZC7O1Ok40SwkfEje@sistemajass.jn6cpoz.mongodb.net/JASS_DIGITAL?retryWrites=true&w=majority
+               database: JASS_DIGITAL
                auto-index-creation: true
 
      web:
           resources:
                cache:
                     period: 0
-          # webflux:
-          # base-path: /api/v1
 
 # =============================================================================
 # CONFIGURACIÓN DEL SERVIDOR
 # =============================================================================
 server:
-     port: ${SERVER_PORT}
-     servlet:
-          context-path: /
-
-# =============================================================================
-# CONFIGURACIÓN CORS - ACCESO DESDE CUALQUIER ORIGEN
-# =============================================================================
+     port: 8085
+     forward-headers-strategy: framework
 cors:
      allowed-origins: "*"
-     allowed-methods: "*"
+     allowed-methods: GET,POST,PUT,DELETE,PATCH,OPTIONS,HEAD
      allowed-headers: "*"
-     allow-credentials: false
+     allow-credentials: true
      max-age: 3600
-
 # =============================================================================
 # INFORMACIÓN DE LA APLICACIÓN
 # =============================================================================
@@ -52,10 +45,10 @@ app:
 # CONFIGURACIÓN JWT
 # =============================================================================
 jwt:
-     secret: ${JWT_SECRET}
-     expiration: ${JWT_EXPIRATION}
-     refresh-expiration: ${JWT_REFRESH_EXPIRATION}
-     issuer: ${JWT_ISSUER}
+     secret: mySecretKeyForJASSDigitalSystemUsersAuthenticationMicroservice2024
+     expiration: 86400000
+     refresh-expiration: 604800000
+     issuer: JASS-Digital-System
 
 # =============================================================================
 # CONFIGURACIÓN DE SEGURIDAD
@@ -78,12 +71,12 @@ security:
 microservices:
      organization:
           name: ms-organizaciones
-          url: ${MS_ORGANIZACIONES_URL}
+          url: http://localhost:8081
           timeout: 5000
 
      infrastructure:
           name: ms-infraestructura
-          url: ${MS_INFRAESTRUCTURA_URL}
+          url: http://localhost:8084
           timeout: 5000
 
 # =============================================================================
@@ -95,20 +88,14 @@ springdoc:
           enabled: true
 
      swagger-ui:
-          path: /swagger-ui/index.html
+          path: /swagger-ui.html
           try-it-out-enabled: true
           operations-sorter: method
           tags-sorter: alpha
           display-request-duration: true
+          disable-swagger-default-url: true
 
      show-actuator: false
-
-     info:
-          title: ${APP_NAME}
-          description: ${APP_DESCRIPTION}
-          version: ${APP_VERSION}
-          contact:
-               name: ${APP_CONTACT_NAME}
 
 # =============================================================================
 # CONFIGURACIÓN DE ACTUATOR (MONITOREO)
