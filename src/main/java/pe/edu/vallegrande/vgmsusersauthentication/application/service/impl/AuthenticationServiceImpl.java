@@ -34,34 +34,48 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     public Mono<AuthResponse> login(LoginRequest request) {
         log.info("Intentando login para usuario: {}", request.getUsername());
 
-        return authRepository.findByUsernameAndStatus(request.getUsername(), StatusUsers.ACTIVE)
+        return authRepository.findByUsername(request.getUsername())
                 .switchIfEmpty(Mono.error(new CustomException("Credenciales inválidas", "INVALID_CREDENTIALS", 401)))
-                .filter(auth -> passwordEncoder.matches(request.getPassword(), auth.getPasswordHash()))
-                .switchIfEmpty(Mono.error(new CustomException("Credenciales inválidas", "INVALID_CREDENTIALS", 401)))
-                .flatMap(auth ->
-                    userRepository.findById(auth.getUserId())
+                .flatMap(auth -> {
+                    // Verificar si el usuario existe pero está inactivo
+                    if (auth.getStatus() == StatusUsers.INACTIVE) {
+                        return Mono.error(new CustomException("La cuenta está suspendida. Contacte al administrador.",
+                                "ACCOUNT_SUSPENDED", 403));
+                    }
+
+                    // Verificar si el usuario está activo
+                    if (auth.getStatus() != StatusUsers.ACTIVE) {
+                        return Mono.error(new CustomException("Credenciales inválidas", "INVALID_CREDENTIALS", 401));
+                    }
+
+                    // Verificar la contraseña
+                    if (!passwordEncoder.matches(request.getPassword(), auth.getPasswordHash())) {
+                        return Mono.error(new CustomException("Credenciales inválidas", "INVALID_CREDENTIALS", 401));
+                    }
+
+                    return Mono.just(auth);
+                })
+                .flatMap(auth -> userRepository.findById(auth.getUserId())
                         .flatMap(user -> {
                             user.setLastLogin(LocalDateTime.now());
                             return userRepository.save(user)
                                     .map(savedUser -> {
                                         String accessToken = jwtConfig.generateAccessToken(auth.getUserId(),
-                                                                               auth.getUsername(),
-                                                                               auth.getRoles());
+                                                auth.getUsername(),
+                                                auth.getRoles());
                                         String refreshToken = jwtConfig.generateRefreshToken(auth.getUserId());
 
                                         return new AuthResponse(
-                                            accessToken,
-                                            refreshToken,
-                                            "Bearer",
-                                            jwtConfig.getJwtExpiration(),
-                                            auth.getUserId(),
-                                            auth.getUsername(),
-                                            savedUser.getPersonalInfo().getFullName(),
-                                            auth.getRoles()
-                                        );
+                                                accessToken,
+                                                refreshToken,
+                                                "Bearer",
+                                                jwtConfig.getJwtExpiration(),
+                                                auth.getUserId(),
+                                                auth.getUsername(),
+                                                savedUser.getPersonalInfo().getFullName(),
+                                                auth.getRoles());
                                     });
-                        })
-                )
+                        }))
                 .doOnSuccess(response -> log.info("Login exitoso para usuario: {}", response.getUsername()))
                 .doOnError(error -> log.error("Login fallido para usuario: {}", request.getUsername()));
     }
@@ -104,26 +118,23 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
             return authRepository.findByUserId(userId)
                     .switchIfEmpty(Mono.error(new CustomException("Usuario no encontrado", "USER_NOT_FOUND", 404)))
-                    .flatMap(auth ->
-                        userRepository.findById(auth.getUserId())
+                    .flatMap(auth -> userRepository.findById(auth.getUserId())
                             .map(user -> {
                                 String newAccessToken = jwtConfig.generateAccessToken(auth.getUserId(),
-                                                                          auth.getUsername(),
-                                                                          auth.getRoles());
+                                        auth.getUsername(),
+                                        auth.getRoles());
                                 String newRefreshToken = jwtConfig.generateRefreshToken(auth.getUserId());
 
                                 return new AuthResponse(
-                                    newAccessToken,
-                                    newRefreshToken,
-                                    "Bearer",
-                                    jwtConfig.getJwtExpiration(),
-                                    auth.getUserId(),
-                                    auth.getUsername(),
-                                    user.getPersonalInfo().getFullName(),
-                                    auth.getRoles()
-                                );
-                            })
-                    )
+                                        newAccessToken,
+                                        newRefreshToken,
+                                        "Bearer",
+                                        jwtConfig.getJwtExpiration(),
+                                        auth.getUserId(),
+                                        auth.getUsername(),
+                                        user.getPersonalInfo().getFullName(),
+                                        auth.getRoles());
+                            }))
                     .doOnSuccess(response -> log.info("Token actualizado para usuario: {}", response.getUsername()))
                     .doOnError(error -> log.error("Actualización de token fallida: {}", error.getMessage()));
         } catch (Exception e) {
@@ -137,26 +148,23 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         return authRepository.findByUserId(userId)
                 .switchIfEmpty(Mono.error(new CustomException("Usuario no encontrado", "USER_NOT_FOUND", 404)))
-                .flatMap(auth ->
-                    userRepository.findById(auth.getUserId())
+                .flatMap(auth -> userRepository.findById(auth.getUserId())
                         .map(user -> {
                             String accessToken = jwtConfig.generateAccessToken(auth.getUserId(),
-                                                                   auth.getUsername(),
-                                                                   auth.getRoles());
+                                    auth.getUsername(),
+                                    auth.getRoles());
                             String refreshToken = jwtConfig.generateRefreshToken(auth.getUserId());
 
                             return new AuthResponse(
-                                accessToken,
-                                refreshToken,
-                                "Bearer",
-                                jwtConfig.getJwtExpiration(),
-                                auth.getUserId(),
-                                auth.getUsername(),
-                                user.getPersonalInfo().getFullName(),
-                                auth.getRoles()
-                            );
-                        })
-                );
+                                    accessToken,
+                                    refreshToken,
+                                    "Bearer",
+                                    jwtConfig.getJwtExpiration(),
+                                    auth.getUserId(),
+                                    auth.getUsername(),
+                                    user.getPersonalInfo().getFullName(),
+                                    auth.getRoles());
+                        }));
     }
 
     @Override
@@ -170,7 +178,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         return authRepository.findByUserId(userId)
                 .switchIfEmpty(Mono.error(new CustomException("Usuario no encontrado", "USER_NOT_FOUND", 404)))
                 .filter(auth -> passwordEncoder.matches(request.getCurrentPassword(), auth.getPasswordHash()))
-                .switchIfEmpty(Mono.error(new CustomException("Contraseña actual incorrecta", "INVALID_CURRENT_PASSWORD", 400)))
+                .switchIfEmpty(Mono
+                        .error(new CustomException("Contraseña actual incorrecta", "INVALID_CURRENT_PASSWORD", 400)))
                 .flatMap(auth -> {
                     auth.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
                     return authRepository.save(auth);
@@ -185,18 +194,18 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         log.info("Restableciendo contraseña para email: {}", email);
 
         return userRepository.findByEmail(email)
-                .switchIfEmpty(Mono.error(new CustomException("Usuario no encontrado con el email proporcionado", "USER_NOT_FOUND", 404)))
-                .flatMap(user ->
-                    authRepository.findByUserId(user.getId())
+                .switchIfEmpty(Mono.error(
+                        new CustomException("Usuario no encontrado con el email proporcionado", "USER_NOT_FOUND", 404)))
+                .flatMap(user -> authRepository.findByUserId(user.getId())
                         .flatMap(auth -> {
                             String temporaryPassword = generateTemporaryPassword();
                             auth.setPasswordHash(passwordEncoder.encode(temporaryPassword));
 
-                            log.info("Contraseña temporal generada para usuario {}: {}", user.getId(), temporaryPassword);
+                            log.info("Contraseña temporal generada para usuario {}: {}", user.getId(),
+                                    temporaryPassword);
 
                             return authRepository.save(auth);
-                        })
-                )
+                        }))
                 .then()
                 .doOnSuccess(v -> log.info("Restablecimiento de contraseña exitoso para email: {}", email))
                 .doOnError(error -> log.error("Restablecimiento de contraseña fallido para email: {}", email));
