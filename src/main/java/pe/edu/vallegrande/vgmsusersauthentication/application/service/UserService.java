@@ -49,4 +49,8 @@ public interface UserService {
 
      // Nuevo método para obtener datos de RENIEC
      Mono<PersonalDataDto> getPersonalDataFromReniec(String documentNumber);
+
+     // Nuevo método para obtener usuario con datos de organización
+     Mono<pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.response.UserWithOrganizationResponse> getUserWithOrganizationById(
+               String userId);
 }

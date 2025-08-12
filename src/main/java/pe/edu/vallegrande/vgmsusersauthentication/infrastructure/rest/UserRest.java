@@ -15,6 +15,7 @@ import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.Use
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserCompleteUpdateRequest;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.response.UserResponse;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.response.UserWithWaterBoxesResponse;
+import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.response.UserWithOrganizationResponse;
 import reactor.core.publisher.Mono;
 
 import jakarta.validation.Valid;
@@ -345,6 +346,38 @@ public class UserRest {
 
                          return Mono.just(ResponseEntity.status(status)
                                    .body(new ResponseDto<PersonalDataDto>(false,
+                                             new pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.ErrorMessage(
+                                                       error.getMessage(), errorCode, status.value()))));
+                    });
+     }
+
+     /**
+      * Endpoint para obtener un usuario con toda la información de su organización
+      *
+      * @param userId ID del usuario
+      * @return Usuario con datos completos de la organización
+      */
+     @GetMapping("/{userId}/with-organization")
+     public Mono<ResponseEntity<ResponseDto<UserWithOrganizationResponse>>> getUserWithOrganization(
+               @PathVariable String userId) {
+          log.info("Obteniendo usuario con organización para ID: {}", userId);
+
+          return userService.getUserWithOrganizationById(userId)
+                    .map(userWithOrg -> ResponseEntity.ok(new ResponseDto<>(true, userWithOrg)))
+                    .onErrorResume(error -> {
+                         log.error("Error obteniendo usuario con organización para ID {}: {}", userId,
+                                   error.getMessage());
+
+                         HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
+                         String errorCode = "USER_WITH_ORGANIZATION_ERROR";
+
+                         if (error.getMessage().contains("USER_NOT_FOUND")) {
+                              status = HttpStatus.NOT_FOUND;
+                              errorCode = "USER_NOT_FOUND";
+                         }
+
+                         return Mono.just(ResponseEntity.status(status)
+                                   .body(new ResponseDto<UserWithOrganizationResponse>(false,
                                              new pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.ErrorMessage(
                                                        error.getMessage(), errorCode, status.value()))));
                     });

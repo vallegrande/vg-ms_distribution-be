@@ -71,12 +71,12 @@ security:
 microservices:
      organization:
           name: ms-organizaciones
-          url: http://localhost:8081
+          url: https://lab.vallegrande.edu.pe/jass/ms-organization/api/v1
           timeout: 5000
 
      infrastructure:
           name: ms-infraestructura
-          url: http://localhost:8084
+          url: https://lab.vallegrande.edu.pe/jass/ms-infraestructura/api/v1
           timeout: 5000
 
 # =============================================================================

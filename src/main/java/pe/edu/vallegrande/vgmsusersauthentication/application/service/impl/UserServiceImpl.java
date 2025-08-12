@@ -14,10 +14,12 @@ import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.Use
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserCompleteUpdateRequest;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.response.UserResponse;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.response.UserWithWaterBoxesResponse;
+import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.response.UserWithOrganizationResponse;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.exception.CustomException;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.repository.AuthRepository;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.repository.UserRepository;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.service.ReniecService;
+import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.service.OrganizationService;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -34,6 +36,7 @@ public class UserServiceImpl implements UserService {
      private final AuthRepository authRepository;
      private final PasswordEncoder passwordEncoder;
      private final ReniecService reniecService;
+     private final OrganizationService organizationService;
 
      @Override
      public Mono<UserResponse> createUser(UserCreateRequest request) {
@@ -581,5 +584,74 @@ public class UserServiceImpl implements UserService {
                               ex.getMessage(),
                               "RENIEC_SERVICE_ERROR",
                               503));
+     }
+
+     @Override
+     public Mono<UserWithOrganizationResponse> getUserWithOrganizationById(String userId) {
+          log.info("Obteniendo usuario con organización para ID: {}", userId);
+
+          return userRepository.findById(userId)
+                    .switchIfEmpty(Mono.error(new CustomException(
+                              "Usuario no encontrado con ID: " + userId,
+                              "USER_NOT_FOUND",
+                              404)))
+                    .flatMap(user -> {
+                         // Convertir el usuario a UserResponse first
+                         return mapToUserResponse(user)
+                                   .flatMap(userResponse -> {
+                                        // Si el usuario tiene organizationId, obtener datos de la organización
+                                        if (user.getOrganizationId() != null && !user.getOrganizationId().isEmpty()) {
+                                             return organizationService.getOrganizationById(user.getOrganizationId())
+                                                       .map(orgResponse -> {
+                                                            UserWithOrganizationResponse response = new UserWithOrganizationResponse();
+                                                            // Copiar todos los datos del usuario
+                                                            copyUserResponseToUserWithOrganization(userResponse,
+                                                                      response);
+
+                                                            // Agregar datos de la organización si la respuesta es
+                                                            // exitosa
+                                                            if (orgResponse.isStatus()
+                                                                      && orgResponse.getData() != null) {
+                                                                 response.setOrganization(orgResponse.getData());
+                                                            }
+
+                                                            return response;
+                                                       });
+                                        } else {
+                                             // Si no tiene organizationId, retornar solo los datos del usuario
+                                             UserWithOrganizationResponse response = new UserWithOrganizationResponse();
+                                             copyUserResponseToUserWithOrganization(userResponse, response);
+                                             response.setOrganization(null);
+                                             return Mono.just(response);
+                                        }
+                                   });
+                    })
+                    .doOnSuccess(response -> log.info("✅ Usuario con organización obtenido exitosamente para ID: {}",
+                              userId))
+                    .doOnError(error -> log.error("❌ Error obteniendo usuario con organización para ID {}: {}", userId,
+                              error.getMessage()));
+     }
+
+     private void copyUserResponseToUserWithOrganization(UserResponse source, UserWithOrganizationResponse target) {
+          target.setId(source.getId());
+          target.setUserCode(source.getUserCode());
+          target.setOrganizationId(source.getOrganizationId());
+          target.setDocumentType(source.getDocumentType());
+          target.setDocumentNumber(source.getDocumentNumber());
+          target.setFirstName(source.getFirstName());
+          target.setLastName(source.getLastName());
+          target.setFullName(source.getFullName());
+          target.setEmail(source.getEmail());
+          target.setPhone(source.getPhone());
+          target.setStreetAddress(source.getStreetAddress());
+          target.setStreetId(source.getStreetId());
+          target.setZoneId(source.getZoneId());
+          target.setStatus(source.getStatus());
+          target.setRegistrationDate(source.getRegistrationDate());
+          target.setLastLogin(source.getLastLogin());
+          target.setCreatedAt(source.getCreatedAt());
+          target.setUpdatedAt(source.getUpdatedAt());
+          target.setRoles(source.getRoles());
+          target.setUsername(source.getUsername());
      }
 }
