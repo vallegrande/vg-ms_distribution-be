@@ -2,6 +2,7 @@ package pe.edu.vallegrande.vgmsusersauthentication.application.service;
 
 import pe.edu.vallegrande.vgmsusersauthentication.domain.enums.RolesUsers;
 import pe.edu.vallegrande.vgmsusersauthentication.domain.enums.StatusUsers;
+import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.PersonalDataDto;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserCreateRequest;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserUpdateRequest;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserCompleteUpdateRequest;
@@ -45,4 +46,7 @@ public interface UserService {
      Mono<Boolean> existsByDocumentNumber(String documentNumber);
 
      Mono<Boolean> existsByUserCode(String userCode);
+
+     // Nuevo método para obtener datos de RENIEC
+     Mono<PersonalDataDto> getPersonalDataFromReniec(String documentNumber);
 }

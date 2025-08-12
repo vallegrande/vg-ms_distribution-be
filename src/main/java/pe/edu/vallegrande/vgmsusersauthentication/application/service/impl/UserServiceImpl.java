@@ -8,6 +8,7 @@ import pe.edu.vallegrande.vgmsusersauthentication.application.service.UserServic
 import pe.edu.vallegrande.vgmsusersauthentication.domain.enums.RolesUsers;
 import pe.edu.vallegrande.vgmsusersauthentication.domain.enums.StatusUsers;
 import pe.edu.vallegrande.vgmsusersauthentication.domain.model.*;
+import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.PersonalDataDto;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserCreateRequest;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserUpdateRequest;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserCompleteUpdateRequest;
@@ -16,6 +17,7 @@ import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.response.Us
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.exception.CustomException;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.repository.AuthRepository;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.repository.UserRepository;
+import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.service.ReniecService;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -31,6 +33,7 @@ public class UserServiceImpl implements UserService {
      private final UserRepository userRepository;
      private final AuthRepository authRepository;
      private final PasswordEncoder passwordEncoder;
+     private final ReniecService reniecService;
 
      @Override
      public Mono<UserResponse> createUser(UserCreateRequest request) {
@@ -546,5 +549,37 @@ public class UserServiceImpl implements UserService {
                          return authRepository.save(authCredential);
                     })
                     .then();
+     }
+
+     @Override
+     public Mono<PersonalDataDto> getPersonalDataFromReniec(String documentNumber) {
+          log.info("🔍 Consultando datos de RENIEC reactivo para DNI: {}", documentNumber);
+
+          // Validar formato de DNI
+          if (documentNumber == null || documentNumber.trim().length() != 8) {
+               return Mono.error(new CustomException(
+                         "El DNI debe tener exactamente 8 dígitos",
+                         "INVALID_DNI_FORMAT",
+                         400));
+          }
+
+          // Verificar que solo contenga números
+          if (!documentNumber.trim().matches("\\d{8}")) {
+               return Mono.error(new CustomException(
+                         "El DNI debe contener solo números",
+                         "INVALID_DNI_FORMAT",
+                         400));
+          }
+
+          // Usar directamente el método reactivo del ReniecService
+          return reniecService.getPersonalDataByDni(documentNumber.trim())
+                    .doOnSuccess(
+                              data -> log.info("✅ Datos de RENIEC obtenidos exitosamente para DNI: {}", documentNumber))
+                    .doOnError(error -> log.error("❌ Error al consultar RENIEC para DNI {}: {}", documentNumber,
+                              error.getMessage()))
+                    .onErrorMap(RuntimeException.class, ex -> new CustomException(
+                              ex.getMessage(),
+                              "RENIEC_SERVICE_ERROR",
+                              503));
      }
 }

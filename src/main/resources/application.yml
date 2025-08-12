@@ -80,6 +80,16 @@ microservices:
           timeout: 5000
 
 # =============================================================================
+# CONFIGURACIÓN DE SERVICIOS EXTERNOS
+# =============================================================================
+external:
+     reniec:
+          api:
+               url: https://api.decolecta.com/v1/reniec/dni
+               token: ${RENIEC_API_TOKEN:sk_9599.oIrh4t4EpOrXo39OTyLINZ6Drrmba6D1}
+               timeout: 10000
+
+# =============================================================================
 # CONFIGURACIÓN DE DOCUMENTACIÓN (OpenAPI/Swagger)
 # =============================================================================
 springdoc:

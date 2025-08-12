@@ -9,6 +9,7 @@ import pe.edu.vallegrande.vgmsusersauthentication.application.service.UserServic
 import pe.edu.vallegrande.vgmsusersauthentication.domain.enums.RolesUsers;
 import pe.edu.vallegrande.vgmsusersauthentication.domain.enums.StatusUsers;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.ResponseDto;
+import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.PersonalDataDto;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserCreateRequest;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserUpdateRequest;
 import pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.request.UserCompleteUpdateRequest;
@@ -312,6 +313,40 @@ public class UserRest {
                                              new pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.ErrorMessage(
                                                        error.getMessage(), "USER_PROFILE_WITH_WATERBOXES_NOT_FOUND",
                                                        HttpStatus.NOT_FOUND.value()))));
+                    });
+     }
+
+     /**
+      * Endpoint para consultar datos de una persona en RENIEC por su DNI
+      *
+      * @param dni Número de DNI a consultar (8 dígitos)
+      * @return Datos de la persona obtenidos de RENIEC incluyendo username generado
+      */
+     @GetMapping("/reniec/dni/{dni}")
+     public Mono<ResponseEntity<ResponseDto<PersonalDataDto>>> getPersonalDataFromReniec(@PathVariable String dni) {
+          log.info("Consultando datos de RENIEC para DNI: {}", dni);
+
+          return userService.getPersonalDataFromReniec(dni)
+                    .map(personalData -> ResponseEntity.ok(new ResponseDto<>(true, personalData)))
+                    .onErrorResume(error -> {
+                         log.error("Error consultando datos de RENIEC para DNI {}: {}", dni, error.getMessage());
+
+                         HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
+                         String errorCode = "RENIEC_SERVICE_ERROR";
+
+                         // Manejar diferentes tipos de errores
+                         if (error.getMessage().contains("INVALID_DNI_FORMAT")) {
+                              status = HttpStatus.BAD_REQUEST;
+                              errorCode = "INVALID_DNI_FORMAT";
+                         } else if (error.getMessage().contains("RENIEC_SERVICE_ERROR")) {
+                              status = HttpStatus.SERVICE_UNAVAILABLE;
+                              errorCode = "RENIEC_SERVICE_UNAVAILABLE";
+                         }
+
+                         return Mono.just(ResponseEntity.status(status)
+                                   .body(new ResponseDto<PersonalDataDto>(false,
+                                             new pe.edu.vallegrande.vgmsusersauthentication.infrastructure.dto.ErrorMessage(
+                                                       error.getMessage(), errorCode, status.value()))));
                     });
      }
 }
